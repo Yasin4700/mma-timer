@@ -1,6 +1,6 @@
 // Offline-Cache: App funktioniert auch ohne Internet im Gym.
 // Bei Änderungen an der App die Versionsnummer erhöhen.
-const CACHE = 'mma-timer-v2';
+const CACHE = 'mma-timer-v3';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'audio.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

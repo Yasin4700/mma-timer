@@ -25,8 +25,14 @@
     --done: #1f3a5f;
     --accent: #e53935;
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  html { background: var(--bg); overscroll-behavior: none; transition: background-color .4s; }
+  html[data-phase="work"] { background: var(--work); }
+  html[data-phase="rest"] { background: var(--rest); }
+  html[data-phase="prep"] { background: var(--prep); }
+  html[data-phase="done"] { background: var(--done); }
+  html[data-phase] body { overflow: hidden; }
+  html, body { margin: 0; min-height: 100%; color: var(--fg); overscroll-behavior: none;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-user-select: none; user-select: none; }
   body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
@@ -36,7 +42,6 @@
   /* ---------- Einstellungen ---------- */
   #setup { max-width: 480px; margin: 0 auto; padding: 24px 18px 32px; }
   h1 { font-size: 34px; margin: 8px 0 22px; letter-spacing: 3px; }
-  .sub { color: var(--muted); margin: 0 0 20px; font-size: 15px; }
   .row { display: flex; align-items: center; justify-content: space-between; background: var(--card);
     border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
   .row label { font-size: 17px; }
@@ -45,11 +50,6 @@
   .stepper button { width: 44px; height: 44px; border-radius: 50%; background: #2c2c2c; font-size: 24px; line-height: 1; }
   .stepper button:active { background: #3a3a3a; }
   .stepper output { min-width: 72px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; font-weight: 600; }
-  .switch-row { font-size: 17px; cursor: pointer; }
-  .switch-row input { appearance: none; -webkit-appearance: none; width: 52px; height: 32px; border-radius: 16px; background: #3a3a3a; position: relative; flex-shrink: 0; margin-left: 12px; transition: background .2s; }
-  .switch-row input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: left .2s; }
-  .switch-row input:checked { background: var(--rest); }
-  .switch-row input:checked::after { left: 23px; }
   .big-btn { margin-top: 18px; display: block; width: 100%; padding: 18px; border-radius: 16px; background: var(--accent); font-size: 22px; font-weight: 700; letter-spacing: 1px; }
   .big-btn:active { filter: brightness(.9); }
   .hint { color: var(--muted); font-size: 13px; line-height: 1.45; margin-top: 18px; }
@@ -58,25 +58,26 @@
 
   /* ---------- Timer ---------- */
   #timer { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px); transition: background-color .4s; background: var(--prep); }
-  #timer.work { background: var(--work); }
-  #timer.rest { background: var(--rest); }
-  #timer.prep { background: var(--prep); }
-  #timer.done { background: var(--done); }
+    padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px); background: transparent; height: 100lvh; }
   #timer.final #clock { animation: pulse 1s infinite; }
+  .dial { position: relative; width: min(86vw, 56vh); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+  .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .dial .track { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 4.5; }
+  .dial .bar { fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; }
   @keyframes pulse { 50% { opacity: .55; } }
   .top { text-align: center; }
   #phase { font-size: clamp(28px, 8vw, 56px); font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
   #round { font-size: clamp(18px, 5vw, 30px); opacity: .9; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  #clock { font-size: clamp(96px, 30vw, 300px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -2px; }
+  #clock { position: relative; font-size: min(22vw, 14vh); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -2px; }
   #next { font-size: clamp(15px, 4vw, 22px); opacity: .85; text-align: center; min-height: 1.4em; }
   .controls { display: flex; gap: 12px; width: 100%; max-width: 520px; }
   .controls button { flex: 1; padding: 16px 8px; border-radius: 14px; background: rgba(0,0,0,.28); font-size: 18px; font-weight: 600; }
   .controls button:active { background: rgba(0,0,0,.45); }
   #btnPause { flex: 1.6; background: rgba(0,0,0,.42); font-size: 20px; }
-  #paused { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-160%); text-align: center; font-size: 20px; letter-spacing: 4px; opacity: .9; }
+  #paused { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font-size: clamp(14px, 4vw, 20px); letter-spacing: 4px; opacity: .9; }
   @media (orientation: landscape) and (max-height: 500px) {
-    #clock { font-size: 42vh; }
+    .dial { width: 62vh; }
+    #clock { font-size: 17vh; }
     #timer { padding-top: 10px; padding-bottom: 10px; }
     .controls button { padding: 10px 8px; }
   }
@@ -111,10 +112,6 @@
       <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
     </div>
   </div>
-  <label class="row switch-row">
-    <div>Musik leiser bei Ansagen<small>Nur auf dem iPhone. Falls die Musik dadurch stoppt, ausschalten.</small></div>
-    <input type="checkbox" id="duck">
-  </label>
 
   <button class="big-btn" id="btnStart">START</button>
   <button class="test" id="btnTest">🔊 Ton testen</button>
@@ -131,13 +128,19 @@
     <div id="phase">Bereit</div>
     <div id="round"></div>
   </div>
-  <div id="paused" class="hidden">PAUSIERT</div>
-  <div id="clock">0:00</div>
+  <div class="dial">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="track" cx="50" cy="50" r="46"/>
+      <circle class="bar" id="ring" cx="50" cy="50" r="46"/>
+    </svg>
+    <div id="paused" class="hidden">PAUSIERT</div>
+    <div id="clock">0:00</div>
+  </div>
   <div id="next"></div>
   <div class="controls">
     <button id="btnStop">Beenden</button>
     <button id="btnPause">Pause</button>
-    <button id="btnSkip">Weiter ⏭</button>
+    <button id="btnSkip">Weiter</button>
   </div>
 </section>
 
@@ -145,7 +148,7 @@
 <script>
 (() => {
   // ---------- Einstellungen ----------
-  const DEFAULTS = { work: 300, rest: 60, rounds: 3, prep: 10, duck: true };
+  const DEFAULTS = { work: 300, rest: 60, rounds: 3, prep: 10 };
   let cfg = { ...DEFAULTS };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('mma-timer-cfg') || '{}')); } catch (e) {}
 
@@ -172,16 +175,8 @@
   });
 
   // ---------- Audio ----------
-  // iPhone (Safari iOS 17+): "transient" = kurze Ansage, andere Musik wird dabei leiser;
-  // "ambient" = Ansage wird nur dazugemischt, Musik bleibt gleich laut.
-  function applyAudioSession() {
-    if (!navigator.audioSession) return;
-    try { navigator.audioSession.type = cfg.duck ? 'transient' : 'ambient'; } catch (e) {}
-  }
-  applyAudioSession();
-  const elDuck = document.getElementById('duck');
-  elDuck.checked = cfg.duck;
-  elDuck.addEventListener('change', () => { cfg.duck = elDuck.checked; applyAudioSession(); renderSetup(); });
+  // iPhone (Safari iOS 17+): Ansagen werden zur laufenden Musik dazugemischt, statt sie zu pausieren.
+  if (navigator.audioSession) { try { navigator.audioSession.type = 'ambient'; } catch (e) {} }
 
   let ctx = null, master = null;
   const buffers = {};
@@ -256,6 +251,21 @@
   // ---------- Ablauf ----------
   const $ = id => document.getElementById(id);
   const elTimer = $('timer'), elPhase = $('phase'), elRound = $('round'), elClock = $('clock'), elNext = $('next'), elPaused = $('paused');
+  const elRing = $('ring'), RING_LEN = 2 * Math.PI * 46;
+  elRing.style.strokeDasharray = RING_LEN;
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  const PHASE_COLOR = { work: '#c62828', rest: '#2e7d32', prep: '#b26a00', done: '#1f3a5f' };
+
+  // Farbe der Phase auf die ganze Seite legen (auch hinter dem Home-Balken unten)
+  function setPhaseColor(type) {
+    if (type) document.documentElement.dataset.phase = type;
+    else delete document.documentElement.dataset.phase;
+    metaTheme.setAttribute('content', type ? PHASE_COLOR[type] : '#111111');
+  }
+  // Kreis: voll am Anfang der Phase, läuft mit der Zeit leer
+  function setRing(frac) {
+    elRing.style.strokeDashoffset = RING_LEN * (1 - Math.max(0, Math.min(1, frac)));
+  }
 
   let phases = [], idx = 0, endAt = 0, remainingWhenPaused = 0, running = false, paused = false, lastSec = null, raf = null;
 
@@ -274,6 +284,7 @@
   function showPhase() {
     const ph = phases[idx];
     elTimer.className = ph.type;
+    setPhaseColor(ph.type);
     elPhase.textContent = LABEL[ph.type];
     elRound.textContent = ph.type === 'work' ? `Runde ${ph.round} / ${cfg.rounds}` :
                           ph.type === 'rest' ? `nach Runde ${ph.round} / ${cfg.rounds}` : `${cfg.rounds} Runden`;
@@ -300,6 +311,7 @@
   function finish() {
     running = false; cancelAnimationFrame(raf);
     elTimer.className = 'done';
+    setPhaseColor('done'); setRing(0);
     elPhase.textContent = 'Fertig';
     elRound.textContent = `${cfg.rounds} Runden geschafft 💪`;
     elClock.textContent = '0:00';
@@ -313,6 +325,7 @@
     if (!running || paused) return;
     const remaining = (endAt - performance.now()) / 1000;
     const sec = Math.ceil(remaining);
+    setRing(remaining / phases[idx].dur);
     if (sec !== lastSec) {
       lastSec = sec;
       elClock.textContent = fmt(remaining);
@@ -363,6 +376,7 @@
   function stop() {
     running = false; paused = false; cancelAnimationFrame(raf);
     unlockScreen();
+    setPhaseColor(null);
     elTimer.classList.add('hidden');
     $('setup').classList.remove('hidden');
   }
