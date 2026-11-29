@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="MMA Timer">
 <meta name="theme-color" content="#111111">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" href="icon-192.png?v=2">
 <title>MMA Timer</title>
 <style>
   :root {
@@ -75,6 +75,21 @@
   .controls button:active { background: rgba(0,0,0,.45); }
   #btnPause { flex: 1.6; background: rgba(0,0,0,.42); font-size: 20px; }
   #paused { position: absolute; top: 24%; left: 0; right: 0; text-align: center; font-size: clamp(14px, 4vw, 20px); letter-spacing: 4px; opacity: .9; }
+  /* ---------- Beenden-Fenster ---------- */
+  #confirm { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center;
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); background: rgba(0,0,0,.55);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #confirm.open { opacity: 1; pointer-events: auto; }
+  #confirm .sheet { width: 100%; max-width: 480px; background: #161616; border: 1px solid #2a2a2a; border-radius: 22px;
+    padding: 24px 18px 18px; text-align: center; transform: translateY(30px); transition: transform .2s; }
+  #confirm.open .sheet { transform: none; }
+  #confirm h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: 1px; }
+  #confirm p { margin: 0 0 20px; color: var(--muted); font-size: 15px; }
+  #confirm .actions { display: flex; flex-direction: column; gap: 10px; }
+  #confirm button { padding: 16px; border-radius: 14px; font-size: 18px; font-weight: 700; }
+  #confirm .danger { background: var(--accent); }
+  #confirm .keep { background: #2a2a2a; }
+  #confirm button:active { filter: brightness(.85); }
   @media (orientation: landscape) and (max-height: 500px) {
     .dial { width: 62vh; }
     #clock { font-size: 17vh; }
@@ -143,6 +158,17 @@
     <button id="btnSkip">Weiter</button>
   </div>
 </section>
+
+<div id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="sheet">
+    <h2 id="confirmTitle">Training beenden?</h2>
+    <p id="confirmText">Der Timer wird zurückgesetzt.</p>
+    <div class="actions">
+      <button class="danger" id="btnConfirmStop">Beenden</button>
+      <button class="keep" id="btnConfirmKeep">Weiter trainieren</button>
+    </div>
+  </div>
+</div>
 
 <script src="audio.js"></script>
 <script>
@@ -389,7 +415,19 @@
 
   $('btnStart').addEventListener('click', start);
   $('btnPause').addEventListener('click', togglePause);
-  $('btnStop').addEventListener('click', () => { if (!running || confirm('Training wirklich beenden?')) stop(); });
+  const elConfirm = $('confirm');
+  const closeConfirm = () => elConfirm.classList.remove('open');
+  $('btnStop').addEventListener('click', () => {
+    if (!running) return stop();
+    const ph = phases[idx];
+    $('confirmText').textContent = ph.type === 'work'
+      ? `Du bist in Runde ${ph.round} von ${cfg.rounds}. Der Timer läuft weiter, bis du entscheidest.`
+      : 'Der Timer läuft weiter, bis du entscheidest.';
+    elConfirm.classList.add('open');
+  });
+  $('btnConfirmStop').addEventListener('click', () => { closeConfirm(); stop(); });
+  $('btnConfirmKeep').addEventListener('click', closeConfirm);
+  elConfirm.addEventListener('click', e => { if (e.target === elConfirm) closeConfirm(); });
   $('btnSkip').addEventListener('click', skip);
   $('btnTest').addEventListener('click', async () => {
     await initAudio();
