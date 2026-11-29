@@ -369,9 +369,9 @@
       lastSec = sec;
       elClock.textContent = fmt(remaining);
       elTimer.classList.toggle('final', sec <= 3 && sec > 0);
-      if (sec === 3) playClip('drei');
-      else if (sec === 2) playClip('zwei');
-      else if (sec === 1) playClip('eins');
+      if (sec === 3) playClip('drei', 0, 1.1);
+      else if (sec === 2) playClip('zwei', 0, 1.1);
+      else if (sec === 1) playClip('eins', 0, 1.1);
     }
     if (remaining <= 0) {
       if (idx + 1 < phases.length) enterPhase(idx + 1, true);
@@ -444,7 +444,7 @@
   $('btnSkip').addEventListener('click', skip);
   $('btnTest').addEventListener('click', async () => {
     await initAudio();
-    playClip('drei', 0); playClip('zwei', 1); playClip('eins', 2);
+    playClip('drei', 0, 1.1); playClip('zwei', 1, 1.1); playClip('eins', 2, 1.1);
     gongRound(3); playClip('los', 3.6);
   });
 
