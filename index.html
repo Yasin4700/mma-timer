@@ -50,6 +50,9 @@
   .stepper button { width: 44px; height: 44px; border-radius: 50%; background: #2c2c2c; font-size: 24px; line-height: 1; }
   .stepper button:active { background: #3a3a3a; }
   .stepper output { min-width: 72px; text-align: center; font-size: 22px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .modes { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-bottom: 14px; }
+  .modes button { flex: 1; padding: 11px 8px; border-radius: 10px; background: transparent; font-size: 17px; font-weight: 600; color: var(--muted); }
+  .modes button.on { background: #2f2f2f; color: var(--fg); }
   .big-btn { margin-top: 18px; display: block; width: 100%; padding: 18px; border-radius: 16px; background: var(--accent); font-size: 22px; font-weight: 700; letter-spacing: 1px; }
   .big-btn:active { filter: brightness(.9); }
   .hint { color: var(--muted); font-size: 13px; line-height: 1.45; margin-top: 18px; }
@@ -103,15 +106,21 @@
 <section id="setup">
   <h1>🥊 TIMER</h1>
 
+  <div class="modes" role="tablist">
+    <button data-mode="rounds" role="tab">Runden</button>
+    <button data-mode="circuit" role="tab">Zirkel</button>
+  </div>
+
+  <div id="cfgRounds">
   <div class="row">
     <div><label>Rundenzeit</label></div>
-    <div class="stepper" data-key="work" data-step="15" data-min="15" data-max="1800">
+    <div class="stepper" data-key="work" data-step="5" data-min="5" data-max="1800">
       <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
     </div>
   </div>
   <div class="row">
     <div><label>Pause</label></div>
-    <div class="stepper" data-key="rest" data-step="15" data-min="0" data-max="600">
+    <div class="stepper" data-key="rest" data-step="5" data-min="0" data-max="600">
       <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
     </div>
   </div>
@@ -121,8 +130,43 @@
       <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
     </div>
   </div>
+  </div>
+
+  <div id="cfgCircuit">
   <div class="row">
-    <div><label>Vorbereitung</label><small>Zeit vor der 1. Runde</small></div>
+    <div><label>Zeit pro Übung</label></div>
+    <div class="stepper" data-key="cWork" data-step="5" data-min="5" data-max="600">
+      <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
+    </div>
+  </div>
+  <div class="row">
+    <div><label>Wechselpause</label><small>zwischen den Übungen</small></div>
+    <div class="stepper" data-key="cSwitch" data-step="5" data-min="0" data-max="120">
+      <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
+    </div>
+  </div>
+  <div class="row">
+    <div><label>Übungen</label></div>
+    <div class="stepper" data-key="cEx" data-step="1" data-min="1" data-max="30">
+      <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
+    </div>
+  </div>
+  <div class="row">
+    <div><label>Einheiten</label></div>
+    <div class="stepper" data-key="cSets" data-step="1" data-min="1" data-max="20">
+      <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
+    </div>
+  </div>
+  <div class="row">
+    <div><label>Pause zwischen Einheiten</label></div>
+    <div class="stepper" data-key="cRest" data-step="5" data-min="0" data-max="900">
+      <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
+    </div>
+  </div>
+  </div>
+
+  <div class="row">
+    <div><label>Vorbereitung</label><small>Zeit vor dem Start</small></div>
     <div class="stepper" data-key="prep" data-step="5" data-min="0" data-max="120">
       <button data-dir="-1" aria-label="weniger">−</button><output></output><button data-dir="1" aria-label="mehr">+</button>
     </div>
@@ -174,7 +218,8 @@
 <script>
 (() => {
   // ---------- Einstellungen ----------
-  const DEFAULTS = { work: 300, rest: 60, rounds: 3, prep: 10 };
+  const DEFAULTS = { mode: 'rounds', work: 300, rest: 60, rounds: 3, prep: 10,
+                     cWork: 45, cSwitch: 15, cEx: 5, cSets: 3, cRest: 120 };
   let cfg = { ...DEFAULTS };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('mma-timer-cfg') || '{}')); } catch (e) {}
 
@@ -186,19 +231,32 @@
   function renderSetup() {
     document.querySelectorAll('.stepper').forEach(st => {
       const k = st.dataset.key;
-      st.querySelector('output').textContent = k === 'rounds' ? cfg[k] : (k === 'prep' ? cfg[k] + ' s' : fmt(cfg[k]));
+      const count = ['rounds', 'cEx', 'cSets'].includes(k);
+      st.querySelector('output').textContent = count ? cfg[k] : (k === 'prep' ? cfg[k] + ' s' : fmt(cfg[k]));
     });
+    document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === cfg.mode));
+    document.getElementById('cfgRounds').classList.toggle('hidden', cfg.mode !== 'rounds');
+    document.getElementById('cfgCircuit').classList.toggle('hidden', cfg.mode !== 'circuit');
     try { localStorage.setItem('mma-timer-cfg', JSON.stringify(cfg)); } catch (e) {}
   }
 
+  // + / − : einmal tippen = ein Schritt, gedrückt halten = schnell weiterzählen
   document.querySelectorAll('.stepper').forEach(st => {
-    st.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      const k = st.dataset.key, step = +st.dataset.step;
-      cfg[k] = Math.min(+st.dataset.max, Math.max(+st.dataset.min, cfg[k] + step * +b.dataset.dir));
-      renderSetup();
+    const k = st.dataset.key, step = +st.dataset.step;
+    const bump = dir => { cfg[k] = Math.min(+st.dataset.max, Math.max(+st.dataset.min, cfg[k] + step * dir)); renderSetup(); };
+    st.querySelectorAll('button').forEach(b => {
+      let t1 = null, t2 = null;
+      const stopRepeat = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; };
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); bump(+b.dataset.dir);
+        t1 = setTimeout(() => { t2 = setInterval(() => bump(+b.dataset.dir), 80); }, 420);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stopRepeat));
+      b.addEventListener('click', e => { if (e.detail === 0) bump(+b.dataset.dir); }); // Tastatur
+      b.addEventListener('contextmenu', e => e.preventDefault());
     });
   });
+  document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => { cfg.mode = b.dataset.mode; renderSetup(); }));
 
   // ---------- Audio ----------
   // iPhone (Safari iOS 17+): Ansagen werden zur laufenden Musik dazugemischt, statt sie zu pausieren.
@@ -252,8 +310,10 @@
     o.connect(f); f.connect(g); g.connect(master);
     o.start(t); o.stop(t + dur + 0.05);
   }
-  function beepPhase(delay = 0) {          // Wechsel Runde/Pause: ein langer Piep
-    if (!ctx) return; beep(ctx.currentTime + delay, 0.8);
+  function beepPhase(delay = 0, count = 1) { // 1 = langer Piep (Wechsel), 2 = zwei Pieps (Pause zwischen Einheiten)
+    if (!ctx) return; const t = ctx.currentTime + delay;
+    if (count === 1) beep(t, 0.8);
+    else for (let i = 0; i < count; i++) beep(t + i * 0.5, 0.35);
   }
   function beepEnd(delay = 0) {            // Trainingsende: drei Pieps
     if (!ctx) return; const t = ctx.currentTime + delay;
@@ -307,27 +367,40 @@
 
   let phases = [], idx = 0, endAt = 0, remainingWhenPaused = 0, running = false, paused = false, lastSec = null, raf = null;
 
+  // Jede Phase: type (Farbe), dur, label (groß oben), line (darunter), short (für „Danach:“), beeps (beim Start)
   function buildPhases() {
     const p = [];
-    if (cfg.prep > 0) p.push({ type: 'prep', dur: cfg.prep });
-    for (let r = 1; r <= cfg.rounds; r++) {
-      p.push({ type: 'work', dur: cfg.work, round: r });
-      if (r < cfg.rounds && cfg.rest > 0) p.push({ type: 'rest', dur: cfg.rest, round: r });
+    if (cfg.prep > 0) p.push({ type: 'prep', dur: cfg.prep, label: 'Vorbereitung', line: 'Gleich geht\'s los', short: 'Vorbereitung', beeps: 0 });
+    if (cfg.mode === 'circuit') {
+      const E = cfg.cSets, U = cfg.cEx;
+      for (let e = 1; e <= E; e++) {
+        for (let u = 1; u <= U; u++) {
+          p.push({ type: 'work', dur: cfg.cWork, label: 'Übung', line: `Übung ${u} / ${U} · Einheit ${e} / ${E}`,
+                   short: `Übung ${u}` + (u === 1 && e > 1 ? ` (Einheit ${e})` : ''), beeps: 1, round: e, ex: u });
+          if (u < U && cfg.cSwitch > 0)
+            p.push({ type: 'rest', dur: cfg.cSwitch, label: 'Wechsel', line: `Gleich: Übung ${u + 1} / ${U}`, short: 'Wechsel', beeps: 1, round: e });
+        }
+        if (e < E && cfg.cRest > 0)
+          p.push({ type: 'rest', dur: cfg.cRest, label: 'Pause', line: `nach Einheit ${e} / ${E}`, short: 'Pause', beeps: 2, round: e });
+      }
+    } else {
+      for (let r = 1; r <= cfg.rounds; r++) {
+        p.push({ type: 'work', dur: cfg.work, label: 'Kampf', line: `Runde ${r} / ${cfg.rounds}`, short: `Kampf (Runde ${r})`, beeps: 1, round: r });
+        if (r < cfg.rounds && cfg.rest > 0)
+          p.push({ type: 'rest', dur: cfg.rest, label: 'Pause', line: `nach Runde ${r} / ${cfg.rounds}`, short: 'Pause', beeps: 1, round: r });
+      }
     }
     return p;
   }
-
-  const LABEL = { prep: 'Vorbereitung', work: 'Kampf', rest: 'Pause', done: 'Fertig' };
 
   function showPhase() {
     const ph = phases[idx];
     elTimer.className = ph.type;
     setPhaseColor(ph.type);
-    elPhase.textContent = LABEL[ph.type];
-    elRound.textContent = ph.type === 'work' ? `Runde ${ph.round} / ${cfg.rounds}` :
-                          ph.type === 'rest' ? `nach Runde ${ph.round} / ${cfg.rounds}` : `${cfg.rounds} Runden`;
+    elPhase.textContent = ph.label;
+    elRound.textContent = ph.line;
     const nx = phases[idx + 1];
-    elNext.textContent = nx ? 'Danach: ' + LABEL[nx.type] + (nx.type === 'work' ? ` (Runde ${nx.round})` : '') + ' · ' + fmt(nx.dur) : 'Letzte Phase';
+    elNext.textContent = nx ? 'Danach: ' + nx.short + ' · ' + fmt(nx.dur) : 'Letzte Phase';
   }
 
   function enterPhase(i, withSound) {
@@ -336,12 +409,7 @@
     endAt = performance.now() + ph.dur * 1000;
     lastSec = null;
     showPhase();
-    if (!withSound) return;
-    if (ph.type === 'work') {
-      beepPhase();
-    } else if (ph.type === 'rest') {
-      beepPhase();
-    }
+    if (withSound && ph.beeps) beepPhase(0, ph.beeps);
   }
 
   function finish() {
@@ -349,7 +417,7 @@
     elTimer.className = 'done';
     setPhaseColor('done'); setRing(0);
     elPhase.textContent = 'Fertig';
-    elRound.textContent = `${cfg.rounds} Runden geschafft 💪`;
+    elRound.textContent = cfg.mode === 'circuit' ? `${cfg.cSets} Einheiten geschafft 💪` : `${cfg.rounds} Runden geschafft 💪`;
     elClock.textContent = '0:00';
     elNext.textContent = '';
     $('btnPause').textContent = 'Nochmal';
@@ -429,9 +497,10 @@
   $('btnStop').addEventListener('click', () => {
     if (!running) return stop();
     const ph = phases[idx];
-    $('confirmText').textContent = ph.type === 'work'
-      ? `Du bist in Runde ${ph.round} von ${cfg.rounds}. Der Timer läuft weiter, bis du entscheidest.`
-      : 'Der Timer läuft weiter, bis du entscheidest.';
+    const where = ph.type !== 'work' ? '' : cfg.mode === 'circuit'
+      ? `Du bist bei Übung ${ph.ex}, Einheit ${ph.round} von ${cfg.cSets}. `
+      : `Du bist in Runde ${ph.round} von ${cfg.rounds}. `;
+    $('confirmText').textContent = where + 'Der Timer läuft weiter, bis du entscheidest.';
     elConfirm.classList.add('open');
   });
   $('btnConfirmStop').addEventListener('click', () => { closeConfirm(); stop(); });
